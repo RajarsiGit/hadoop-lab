@@ -1,0 +1,24 @@
+The cluster woke up slowly. First the name node read its image from disk and waited
+for the data nodes to report in. One by one the data nodes sent their block reports,
+and the name node learned where every block of every file was stored.
+
+A file in HDFS is split into blocks. Each block is copied to more than one data node,
+so when a data node fails the data is still there. The name node notices the missing
+heartbeats, marks the node as dead, and copies the lost blocks to other nodes until
+every block has enough copies again.
+
+The resource manager does not store data. It hands out containers. A node manager on
+every worker tells the resource manager how much memory and how many cores it has,
+and the scheduler decides which application gets which container on which node.
+
+A map reduce job asks for one container for its application master. The application
+master asks for more containers, one for each map task and one for each reduce task.
+It prefers to run a map task on a node that already holds the block the task will read,
+because moving the code to the data is cheaper than moving the data to the code.
+
+The map tasks read lines and write keys and values. The shuffle sorts the keys and
+sends every value for the same key to the same reduce task. The reduce tasks add up
+the values and write the result back to HDFS, one file for each reduce task.
+
+Count the words in this story and you will see that the most common words are the
+small ones: the, and, to, of, a. Count the words in a whole book and the same is true.

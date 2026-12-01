@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<configuration>
+  <!-- Every client (hdfs CLI, MapReduce tasks, Hive) resolves paths like /data against this. -->
+  <property>
+    <name>fs.defaultFS</name>
+    <value>hdfs://namenode:8020</value>
+  </property>
+  <!-- User shown in web UIs that browse HDFS. -->
+  <property>
+    <name>hadoop.http.staticuser.user</name>
+    <value>hadoop</value>
+  </property>
+  <!-- Let HiveServer2 (user "hive") act on behalf of other users. -->
+  <property>
+    <name>hadoop.proxyuser.hive.hosts</name>
+    <value>*</value>
+  </property>
+  <property>
+    <name>hadoop.proxyuser.hive.groups</name>
+    <value>*</value>
+  </property>
+</configuration>

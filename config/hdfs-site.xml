@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<configuration>
+  <!-- Two copies of each block across three DataNodes. Stop one DataNode and HDFS
+       re-replicates its blocks onto the remaining nodes (see Lab 1 in the README). -->
+  <property>
+    <name>dfs.replication</name>
+    <value>2</value>
+  </property>
+  <!-- 16 MB instead of the 128 MB default, so a few tens of MB already span several
+       blocks and the job gets several input splits (= several map tasks). -->
+  <property>
+    <name>dfs.blocksize</name>
+    <value>16m</value>
+  </property>
+  <!-- Lab convenience: no HDFS permission checks between the hadoop/hive users. -->
+  <property>
+    <name>dfs.permissions.enabled</name>
+    <value>false</value>
+  </property>
+  <property>
+    <name>dfs.namenode.rpc-bind-host</name>
+    <value>0.0.0.0</value>
+  </property>
+  <property>
+    <name>dfs.namenode.datanode.registration.ip-hostname-check</name>
+    <value>false</value>
+  </property>
+  <!-- Mark a silent DataNode dead after ~90 s (default ~10.5 min) so the
+       re-replication demo doesn't take forever. -->
+  <property>
+    <name>dfs.namenode.heartbeat.recheck-interval</name>
+    <value>30000</value>
+  </property>
+</configuration>

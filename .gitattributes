@@ -1,0 +1,5 @@
+# Files mounted into Linux containers must keep LF line endings on Windows.
+*.sh   text eol=lf
+*.sql  text eol=lf
+*.xml  text eol=lf
+*.txt  text eol=lf

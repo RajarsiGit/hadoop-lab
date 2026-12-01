@@ -1,0 +1,91 @@
+# Hadoop learning lab: 1 NameNode, 1 ResourceManager, 3 workers (DataNode + NodeManager),
+# a MapReduce JobHistory server, and (optional, profile "hive") HiveServer2.
+#
+#   docker compose up -d                   # Hadoop only
+#   docker compose --profile hive up -d    # Hadoop + Hive
+#
+# Data lives inside the containers: `stop`/`start` keeps it, `down` wipes it.
+
+name: hadoop-lab
+
+x-hadoop: &hadoop
+  image: apache/hadoop:3.4.1
+  restart: unless-stopped
+  environment: &hadoop-env
+    HADOOP_HEAPSIZE_MAX: 512m
+    HADOOP_LOG_DIR: /tmp/hadoop-logs
+  volumes: &hadoop-volumes
+    - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+    - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    - ./config/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+    - ./config/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+    - ./:/lab
+
+# A worker runs a DataNode (storage) and a NodeManager (compute) side by side,
+# like a real Hadoop node, so YARN can schedule map tasks next to their blocks.
+x-worker: &worker
+  <<: *hadoop
+  command: ["bash", "-c", "hdfs --daemon start datanode && exec yarn nodemanager"]
+  depends_on: [namenode, resourcemanager]
+
+services:
+  namenode:
+    <<: *hadoop
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    environment:
+      <<: *hadoop-env
+      # Formats the NameNode on first start (the starter script checks this directory).
+      ENSURE_NAMENODE_DIR: /tmp/hadoop-hadoop/dfs/name
+    ports:
+      - "9870:9870"   # NameNode web UI
+
+  resourcemanager:
+    <<: *hadoop
+    hostname: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    depends_on: [namenode]
+    ports:
+      - "8088:8088"   # YARN ResourceManager web UI
+
+  worker1:
+    <<: *worker
+    hostname: worker1
+    ports: ["8042:8042"]   # NodeManager UI
+
+  worker2:
+    <<: *worker
+    hostname: worker2
+    ports: ["8043:8042"]
+
+  worker3:
+    <<: *worker
+    hostname: worker3
+    ports: ["8044:8042"]
+
+  historyserver:
+    <<: *hadoop
+    hostname: historyserver
+    command: ["mapred", "historyserver"]
+    depends_on: [namenode, resourcemanager]
+    ports:
+      - "19888:19888" # MapReduce JobHistory UI
+
+  hive:
+    image: apache/hive:4.0.1
+    profiles: ["hive"]
+    hostname: hive
+    restart: on-failure
+    depends_on: [namenode, worker1, worker2, worker3]
+    environment:
+      SERVICE_NAME: hiveserver2
+      HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+      SERVICE_OPTS: "-Xmx1g -Dhive.metastore.warehouse.dir=/user/hive/warehouse"
+    volumes:
+      # Point Hive's Hadoop client at our HDFS (tables are stored there).
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./:/lab
+    ports:
+      - "10000:10000" # HiveServer2 JDBC
+      - "10002:10002" # HiveServer2 web UI
